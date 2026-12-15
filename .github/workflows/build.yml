@@ -120,6 +120,7 @@ jobs:
       - run: apt-get update && apt-get install -y xvfb xauth ./packages/zero_*_amd64.deb
       - name: Start Zero as a normal user
         run: |
+          echo "AppArmor limit: $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo none)"; ls -l /opt/Zero/chrome-sandbox
           useradd --create-home tester
           cp tools/smoke-test.mjs /home/tester/
           runuser -u tester -- env HOME=/home/tester xvfb-run -a "$(command -v node)" /home/tester/smoke-test.mjs /usr/bin/zero ${{ matrix.os }}
