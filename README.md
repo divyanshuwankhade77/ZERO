@@ -25,7 +25,7 @@ All files are for 64-bit Intel/AMD computers. [How to install](#install)
 - **Reads your errors.** Paste an error and Zero tells you what it means and what to check.
 - **Learns any GitHub repo.** Add different public repos and ask about them.
 - **Floats on your screen.** The mini chat stays above your other apps.
-- **Works offline or online.** Use a free AI on your own computer, or an online service with your key.
+- **Works offline or online.** Use a free AI on your own computer, or a [free Groq key](#recommended-groq-free-and-fast) online.
 
 ## What it solves
 
@@ -83,12 +83,27 @@ tar -xzf zero-1.0.0-linux-x64.tar.gz
 
 ### Choose an AI
 
-Zero needs an AI to answer. Open **Settings** and pick one:
+Zero needs an AI to answer.
+
+#### Recommended: Groq (free and fast)
+
+The easiest way to start. Nothing big to download, and it works well on slower computers.
+
+1. Open [console.groq.com/keys](https://console.groq.com/keys), sign in, and create an API key.
+2. In Zero, open **Settings** and choose **Groq**.
+3. Paste your key. Zero then loads the list of models.
+4. Pick a model and click **Save & test**.
+
+The free plan has a limit per minute and per day. Your questions are sent to Groq, so don't paste passwords or private data. Keep your key secret: never share it or put it on GitHub.
+
+**Prefer to stay offline?** Use Ollama instead. It's free too, and your chats never leave your computer.
+
+#### All choices
 
 | Service | Cost | Key |
 |---|---|---|
-| [Ollama](https://ollama.com/download) (recommended), LM Studio, Jan, llama.cpp | Free, works offline | Not needed |
-| Groq | Free plan with limits | [Get a key](https://console.groq.com/keys) |
+| **Groq (recommended)** | Free plan with limits, very fast | [Get a key](https://console.groq.com/keys) |
+| [Ollama](https://ollama.com/download) (best for offline), LM Studio, Jan, llama.cpp | Free, works offline | Not needed |
 | Google Gemini | Free plan; Google uses free-plan messages to improve its products | [Get a key](https://aistudio.google.com/apikey) |
 | OpenRouter | Some free models, daily limit | [Get a key](https://openrouter.ai/settings/keys) |
 | Other | Depends on the service | Any OpenAI-compatible API |
