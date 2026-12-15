@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "remove" ] && [ -f /etc/apparmor.d/zero ]; then
+  command -v apparmor_parser >/dev/null 2>&1 && apparmor_parser --remove /etc/apparmor.d/zero >/dev/null 2>&1 || true
+  rm -f /etc/apparmor.d/zero
+fi
+exit 0

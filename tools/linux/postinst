@@ -1,0 +1,29 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+  # The browser sandbox uses user namespaces. Systems that don't allow them for normal users need the setuid helper.
+  # This script runs as root, which may always create them, so read the settings that apply to normal users too.
+  userns=yes
+  [ -e /proc/self/ns/user ] || userns=no
+  [ "$(cat /proc/sys/kernel/unprivileged_userns_clone 2>/dev/null)" = "0" ] && userns=no
+  [ "$(cat /proc/sys/user/max_user_namespaces 2>/dev/null)" = "0" ] && userns=no
+  unshare --user true 2>/dev/null || userns=no
+  if [ "$userns" = "yes" ]; then
+    chmod 0755 /opt/Zero/chrome-sandbox
+  else
+    chmod 4755 /opt/Zero/chrome-sandbox
+  fi
+
+  # Ubuntu 24.04+: allow the sandbox. Older AppArmor versions can't read this profile and don't need it.
+  if [ -d /etc/apparmor.d ] && command -v apparmor_parser >/dev/null 2>&1; then
+    if apparmor_parser --skip-kernel-load --skip-cache /opt/Zero/resources/apparmor-profile >/dev/null 2>&1; then
+      cp -f /opt/Zero/resources/apparmor-profile /etc/apparmor.d/zero
+      apparmor_parser --replace /etc/apparmor.d/zero >/dev/null 2>&1 || true
+    fi
+  fi
+
+  command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || true
+  command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -f /usr/share/icons/hicolor || true
+fi
+exit 0

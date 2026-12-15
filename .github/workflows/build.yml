@@ -1,0 +1,126 @@
+name: Build
+
+# Tests the code, builds Zero for Windows and Linux, then installs and starts the results.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  windows:
+    name: Windows installer
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run dist
+      - name: Install Zero and start it
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist/Zero-Setup-*.exe).FullName
+          Start-Process $setup -ArgumentList '/S', '/currentuser', "/D=$env:RUNNER_TEMP\Zero" -Wait
+          node tools/smoke-test.mjs "$env:RUNNER_TEMP\Zero\Zero.exe" windows
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/Zero-Setup-*.exe
+          if-no-files-found: error
+
+  linux:
+    name: Linux packages
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:linux
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: |
+            dist/zero_*_amd64.deb
+            dist/zero-*-linux-x64.tar.gz
+          if-no-files-found: error
+
+  ubuntu:
+    name: Install on ${{ matrix.os }}
+    needs: linux
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+          path: packages
+      - run: sudo apt-get update && sudo apt-get install -y xvfb ./packages/zero_*_amd64.deb
+      - run: xvfb-run -a node tools/smoke-test.mjs /usr/bin/zero ubuntu
+      - run: sudo apt-get remove -y zero-mentor && test ! -e /opt/Zero/zero
+
+  debian-and-kali:
+    name: Install on ${{ matrix.image }}
+    needs: linux
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ matrix.image }}
+      # Zero's browser sandbox needs kernel features that containers normally block.
+      options: --privileged --shm-size=1g
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: 'debian:12', os: ubuntu }
+          - { image: 'debian:13', os: ubuntu }
+          - { image: 'kalilinux/kali-rolling', os: kali }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+          path: packages
+      - run: apt-get update && apt-get install -y xvfb xauth ./packages/zero_*_amd64.deb
+      - name: Start Zero as a normal user
+        run: |
+          useradd --create-home tester
+          cp tools/smoke-test.mjs /home/tester/
+          runuser -u tester -- env HOME=/home/tester xvfb-run -a "$(command -v node)" /home/tester/smoke-test.mjs /usr/bin/zero ${{ matrix.os }}
+      - run: apt-get remove -y zero-mentor && test ! -e /opt/Zero/zero

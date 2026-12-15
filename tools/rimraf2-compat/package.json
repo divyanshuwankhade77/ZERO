@@ -1,0 +1,8 @@
+{
+  "name": "rimraf",
+  "version": "2.6.3-zero.1",
+  "description": "Zero build tooling: rimraf 2's calling style on Node's built-in fs.rm. Removes the old glob 7 dependency from the installer builder.",
+  "main": "index.js",
+  "license": "MIT",
+  "private": true
+}

@@ -1,0 +1,36 @@
+name: Release
+
+# Runs when a version tag such as v1.0.0 is pushed. Builds and tests everything, then prepares a
+# DRAFT release with the download files. Nobody sees it until you press "Publish" on GitHub.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  draft:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag must match the version in package.json
+        run: test "$TAG" = "v$(node -p "require('./package.json').version")"
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - run: cd files && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Take this version's notes from CHANGELOG.md
+        run: awk -v v="## [${TAG#v}]" 'index($0, "## [") == 1 { on = (index($0, v) == 1); next } on' CHANGELOG.md > notes.md && test -s notes.md
+      - run: gh release create "$TAG" files/* --draft --verify-tag --title "Zero ${TAG#v}" --notes-file notes.md

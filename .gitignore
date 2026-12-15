@@ -1,0 +1,14 @@
+node_modules/
+out/
+dist/
+*.log
+.env
+.env.*
+
+# Reference pictures, not part of the app
+design 1/
+
+# Windows and macOS clutter
+Thumbs.db
+desktop.ini
+.DS_Store

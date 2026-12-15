@@ -1,0 +1,9 @@
+abi <abi/4.0>,
+include <tunables/global>
+
+# Ubuntu 24.04+ blocks user namespaces by default. Zero's browser sandbox needs them.
+profile zero /opt/Zero/zero flags=(unconfined) {
+  userns,
+
+  include if exists <local/zero>
+}

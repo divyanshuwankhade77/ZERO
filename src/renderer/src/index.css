@@ -1,0 +1,399 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Colours. Light is the "Signal" theme; dark is the same navy and orange with the lights off.
+   The main process picks light, dark or the system's choice (nativeTheme), so every window follows at once. */
+:root {
+  --ink-950: 243 239 230;
+  --ink-900: 251 249 244;
+  --ink-850: 255 255 255;
+  --ink-800: 255 255 255;
+  --ink-700: 235 229 217;
+  --ink-600: 221 213 197;
+  --ink-500: 189 178 158;
+  --fog-100: 27 31 59;
+  --fog-200: 47 52 83;
+  --fog-300: 86 91 119;
+  --fog-400: 124 128 150;
+  --head: 18 21 43;
+  --accent-soft: 217 67 26;
+  --bubble: 27 31 59;
+  --shade: 27 31 59;
+  --term: 22 26 49;
+  --term-head: 31 36 66;
+  --term-line: 43 49 86;
+  --term-edge: 22 26 49;
+  --red-50: 254 242 242;
+  --red-600: 220 38 38;
+  --red-700: 185 28 28;
+  --red-800: 153 27 27;
+  --amber-50: 255 251 235;
+  --amber-600: 217 119 6;
+  --amber-800: 146 64 14;
+  --amber-900: 120 53 15;
+  --emerald-50: 236 253 245;
+  --emerald-700: 4 120 87;
+  --emerald-800: 6 95 70;
+  --code-bg: 255 242 236;
+  --code-line: 255 214 200;
+  --code-text: 184 54 15;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink-950: 15 18 36;
+    --ink-900: 20 23 44;
+    --ink-850: 28 32 64;
+    --ink-800: 26 30 58;
+    --ink-700: 40 45 80;
+    --ink-600: 54 60 102;
+    --ink-500: 81 90 140;
+    --fog-100: 233 235 245;
+    --fog-200: 201 205 224;
+    --fog-300: 169 174 202;
+    --fog-400: 145 151 184;
+    --head: 247 248 253;
+    --accent-soft: 255 125 84;
+    --bubble: 51 59 110;
+    --shade: 0 0 0;
+    --term: 11 13 27;
+    --term-head: 23 27 52;
+    --term-line: 40 45 80;
+    --term-edge: 40 45 80;
+    --red-50: 58 26 38;
+    --red-600: 248 113 113;
+    --red-700: 252 165 165;
+    --red-800: 254 202 202;
+    --amber-50: 51 40 28;
+    --amber-600: 251 191 36;
+    --amber-800: 252 211 77;
+    --amber-900: 253 230 138;
+    --emerald-50: 18 48 44;
+    --emerald-700: 110 231 183;
+    --emerald-800: 167 243 208;
+    --code-bg: 58 36 48;
+    --code-line: 94 53 64;
+    --code-text: 255 171 140;
+  }
+}
+/* Built-in controls (drop-down lists) match too. Not in the mini chat: its window is see-through. */
+html:not(.mini) {
+  color-scheme: light dark;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply overflow-hidden font-sans text-[15px] leading-relaxed;
+    letter-spacing: -0.006em;
+  }
+  /* Commands must show exactly what to type: no ligatures, and a slashed zero so 0 and O differ. */
+  code,
+  pre,
+  .font-mono {
+    letter-spacing: 0;
+    font-variant-ligatures: none;
+    font-feature-settings: 'zero' 1;
+  }
+  ::selection {
+    background: rgba(255, 91, 46, 0.22);
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-ink-600;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-ink-500;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-accent/60;
+  }
+}
+
+/* Assistant message formatting */
+@layer components {
+  .markdown > * + * {
+    @apply mt-3;
+  }
+  .markdown p {
+    @apply text-fog-100;
+  }
+  .markdown strong {
+    @apply font-semibold text-head;
+  }
+  .markdown h1,
+  .markdown h2,
+  .markdown h3,
+  .markdown h4 {
+    @apply mt-5 font-semibold text-head;
+  }
+  .markdown h1 {
+    @apply text-xl;
+  }
+  .markdown h2 {
+    @apply text-lg;
+  }
+  .markdown h3,
+  .markdown h4 {
+    @apply text-base;
+  }
+  .markdown ul {
+    @apply list-disc space-y-1 pl-6 marker:text-fog-400;
+  }
+  .markdown ol {
+    @apply list-decimal space-y-1 pl-6 marker:text-fog-400;
+  }
+  .markdown li > p {
+    @apply mt-0;
+  }
+  .markdown a {
+    @apply text-accent-soft underline decoration-accent/40 underline-offset-2 hover:decoration-accent-soft;
+  }
+  .markdown blockquote {
+    @apply rounded-lg border-l-4 border-ink-500 bg-ink-950 px-4 py-2.5 text-fog-200;
+  }
+  /* Warning callouts written by the assistant ("> **Warning:** ...") */
+  .markdown blockquote.warning {
+    @apply border-amber-500 bg-amber-50 text-amber-900;
+  }
+  .markdown blockquote.warning strong {
+    @apply text-amber-800;
+  }
+  .markdown .inline-code {
+    @apply rounded-md border border-code-line bg-code-bg px-1.5 py-0.5 font-mono text-[0.85em] text-code-text;
+  }
+  .markdown table {
+    @apply w-full border-collapse overflow-hidden rounded-lg text-sm;
+  }
+  .markdown th,
+  .markdown td {
+    @apply border border-ink-600 px-3 py-1.5 text-left;
+  }
+  .markdown th {
+    @apply bg-ink-800 font-semibold;
+  }
+  .markdown hr {
+    @apply border-ink-600;
+  }
+}
+
+/* "Thinking…" text with a soft light sweeping across it */
+.shimmer-text {
+  background: linear-gradient(90deg, rgb(var(--fog-400)) 0%, rgb(var(--fog-400)) 40%, #ff5b2e 50%, rgb(var(--fog-400)) 60%, rgb(var(--fog-400)) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------- Motion graphics ---------- */
+/* Glows are plain gradients rather than blur filters: far cheaper to draw. */
+.soft-glow {
+  background: radial-gradient(closest-side, rgba(255, 91, 46, 0.28), rgba(255, 140, 80, 0.08) 55%, transparent);
+}
+.aurora-violet {
+  background: radial-gradient(closest-side, rgba(255, 120, 70, 0.16), transparent);
+  will-change: transform;
+}
+.aurora-indigo {
+  background: radial-gradient(closest-side, rgba(255, 196, 120, 0.2), transparent);
+  will-change: transform;
+}
+.motion-paused * {
+  animation-play-state: paused !important;
+}
+.dot-grid,
+.dot-grid-lit {
+  background-size: 26px 26px;
+  background-image: radial-gradient(circle, rgb(var(--fog-100) / 0.13) 1px, transparent 1.2px);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 42%, #000, transparent 72%);
+  mask-image: radial-gradient(ellipse at 50% 42%, #000, transparent 72%);
+}
+.dot-grid-lit {
+  background-image: radial-gradient(circle, rgba(255, 91, 46, 0.8) 1.2px, transparent 1.5px);
+  -webkit-mask-image: radial-gradient(200px circle at var(--mx, -400px) var(--my, -400px), #000, transparent);
+  mask-image: radial-gradient(200px circle at var(--mx, -400px) var(--my, -400px), #000, transparent);
+}
+/* Ring of light around the logo */
+.orb-ring {
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0 20%, #ff5b2e 45%, #ffb199 52%, rgb(var(--fog-100)) 60%, transparent 80%);
+  -webkit-mask-image: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+}
+/* Light that follows the pointer across a card */
+.spotlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(180px circle at var(--x, 50%) var(--y, 50%), rgba(255, 91, 46, 0.14), transparent);
+}
+.spotlight:hover::before {
+  opacity: 1;
+}
+/* A point of light travelling around the message box while Zero is working */
+.beam {
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: 17px;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.beam::before {
+  content: '';
+  position: absolute;
+  width: 96px;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, #ffd2c2, #ff5b2e 45%, transparent);
+  offset-path: rect(0 100% 100% 0 round 17px);
+  animation: beam 4s linear infinite;
+}
+@keyframes beam {
+  to {
+    offset-distance: 100%;
+  }
+}
+.wave-bar {
+  transform-origin: bottom;
+  animation: waveBar 1s ease-in-out infinite;
+}
+@keyframes waveBar {
+  0%, 100% { transform: scaleY(0.3); opacity: 0.45; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+/* Each new paragraph of a reply comes into focus as it starts (command blocks have their own entrance). */
+.markdown.streaming > :not(.not-prose) {
+  animation: blockIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes blockIn {
+  from { opacity: 0; transform: translateY(8px); filter: blur(6px); }
+}
+
+/* Blinking cursor at the end of a reply while it is being written */
+.markdown.streaming > p:last-child::after,
+.markdown.streaming > ul:last-child > li:last-child::after,
+.markdown.streaming > ol:last-child > li:last-child::after,
+.markdown.streaming > :is(h1, h2, h3, h4):last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  border-radius: 2px;
+  background: #ff5b2e;
+  animation: zeroCaret 1s steps(1) infinite;
+}
+@keyframes zeroCaret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Start-screen logo: signal waves ripple out from the tile. */
+.zl-stop-a {
+  stop-color: #ff6d40;
+}
+.zl-stop-b {
+  stop-color: #f04a1d;
+}
+.logo-wave {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  border: 2px solid #ff5b2e;
+  opacity: 0;
+  animation: zlWave 3.6s cubic-bezier(0.2, 0.6, 0.3, 1) 1.4s infinite;
+}
+@keyframes zlWave {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(2.3); opacity: 0; border-radius: 9999px; }
+}
+.logo-float {
+  animation: zlFloat 5s ease-in-out infinite;
+}
+@keyframes zlFloat {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+.zl-shine {
+  transform: rotate(20deg);
+  animation: zlShine 4.5s ease-in-out 1.6s infinite;
+}
+@keyframes zlShine {
+  0% { transform: translateX(0) rotate(20deg); }
+  35%, 100% { transform: translateX(420px) rotate(20deg); }
+}
+
+/* ---------- Mini chat (floating window) ---------- */
+html.mini,
+html.mini body {
+  background: transparent;
+}
+.mini-markdown .markdown {
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.mini-markdown .markdown > * + * {
+  margin-top: 0.6rem;
+}
+.mini-markdown .markdown h1,
+.mini-markdown .markdown h2,
+.mini-markdown .markdown h3,
+.mini-markdown .markdown h4 {
+  margin-top: 0.9rem;
+  font-size: 14px;
+}
+.mini-markdown .markdown ul,
+.mini-markdown .markdown ol {
+  padding-left: 1.15rem;
+}
+.mini-markdown pre,
+.mini-markdown code {
+  font-size: 12px;
+}
+.mini-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+/* Respect the system's reduced-motion setting (Windows: "Animation effects" off): no movement at all. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .motion-decor {
+    display: none !important;
+  }
+  .wave-bar {
+    transform: none;
+  }
+}
+
+/* Hazard stripe on top of dangerous-command warnings: the "Signal" theme's warning-tape motif. */
+.hazard {
+  background-image: repeating-linear-gradient(-45deg, #ff5b2e 0 8px, #1b1f3b 8px 16px);
+  height: 4px;
+}

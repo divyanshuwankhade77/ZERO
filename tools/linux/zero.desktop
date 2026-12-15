@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Zero
+GenericName=AI mentor
+Comment=Fix cybersecurity, Linux, Windows and network problems step by step
+Exec=/usr/bin/zero
+Icon=zero
+Terminal=false
+Categories=Utility;
+Keywords=help;error;linux;network;security;
+StartupWMClass=zero

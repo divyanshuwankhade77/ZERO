@@ -1,0 +1,5 @@
+* text=auto
+*.sh text eol=lf
+tools/linux/* text eol=lf
+*.png binary
+*.tgz binary

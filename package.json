@@ -1,0 +1,114 @@
+{
+    "name": "zero",
+    "productName": "Zero",
+    "version": "1.0.0",
+    "description": "Zero - an AI mentor for beginners learning cybersecurity, Linux, Windows and networking.",
+    "main": "./out/main/index.js",
+    "author": "Divyanshu Wankhade",
+    "homepage": "https://github.com/divyanshuwankhade77/ZERO",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/divyanshuwankhade77/ZERO.git"
+    },
+    "engines": {
+        "node": ">=22.12"
+    },
+    "license": "MIT",
+    "private": true,
+    "scripts": {
+        "dev": "electron-vite dev",
+        "build": "npm run typecheck && electron-vite build",
+        "start": "electron-vite preview",
+        "typecheck": "tsc --noEmit -p tsconfig.node.json --composite false && tsc --noEmit -p tsconfig.web.json --composite false",
+        "test": "vitest run",
+        "dist": "npm run build && electron-builder --win",
+        "dist:linux": "npm run build && electron-builder --linux dir --x64 && node tools/linux/package.mjs"
+    },
+    "devDependencies": {
+        "@fontsource-variable/geist": "^5.3.1",
+        "@fontsource-variable/geist-mono": "^5.3.1",
+        "@fontsource-variable/space-grotesk": "^5.3.1",
+        "@types/node": "^24.19.5",
+        "@types/react": "^18.3.11",
+        "@types/react-dom": "^18.3.1",
+        "@vitejs/plugin-react": "^6.3.1",
+        "autoprefixer": "^10.4.20",
+        "electron": "^45.7.0",
+        "electron-builder": "^26.18.0",
+        "electron-vite": "^6.0.0",
+        "motion": "^12.43.0",
+        "postcss": "^8.4.47",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1",
+        "react-markdown": "^9.1.0",
+        "remark-gfm": "^4.0.1",
+        "tailwindcss": "^3.4.14",
+        "typescript": "^5.6.3",
+        "vite": "^8.4.3",
+        "vitest": "^5.1.2"
+    },
+    "build": {
+        "publish": null,
+        "appId": "app.zero.desktop",
+        "productName": "Zero",
+        "directories": {
+            "buildResources": "resources",
+            "output": "dist"
+        },
+        "files": [
+            "out/**/*",
+            "resources/**/*",
+            "package.json"
+        ],
+        "win": {
+            "icon": "resources/icon.png",
+            "target": [
+                "nsis"
+            ]
+        },
+        "nsis": {
+            "guid": "9d083392-1bdd-5457-8fa6-367a123d8159",
+            "oneClick": false,
+            "perMachine": false,
+            "allowToChangeInstallationDirectory": true,
+            "createDesktopShortcut": "always",
+            "createStartMenuShortcut": true,
+            "shortcutName": "Zero",
+            "uninstallDisplayName": "Zero",
+            "artifactName": "Zero-Setup-${version}.${ext}"
+        },
+        "linux": {
+            "icon": "resources/icon.png",
+            "target": [
+                "AppImage"
+            ],
+            "category": "Utility"
+        },
+        "mac": {
+            "icon": "resources/icon.png"
+        },
+        "electronFuses": {
+            "runAsNode": false,
+            "enableCookieEncryption": true,
+            "enableNodeOptionsEnvironmentVariable": false,
+            "enableNodeCliInspectArguments": false,
+            "enableEmbeddedAsarIntegrityValidation": true,
+            "onlyLoadAppFromAsar": true
+        }
+    },
+    "allowScripts": {
+        "electron@45.7.0": true,
+        "esbuild@0.21.5": true,
+        "electron-winstaller": false
+    },
+    "overrides": {
+        "tar": "^8.1.8",
+        "minimatch@>=7.0.0 <11.0.8": "^11.0.13",
+        "@electron/asar@3.4.1": {
+            "glob": "file:../../../tools/glob-7.2.3-zero.1.tgz"
+        },
+        "temp@0.9.4": {
+            "rimraf": "file:../../tools/rimraf-2.6.3-zero.1.tgz"
+        }
+    }
+}
