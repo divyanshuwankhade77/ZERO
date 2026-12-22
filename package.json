@@ -103,6 +103,8 @@
     },
     "overrides": {
         "tar": "^8.1.8",
+        "plist": "^5.2.2",
+        "semver@>=7.0.0 <7.8.6": "^7.8.6",
         "minimatch@>=7.0.0 <11.0.8": "^11.0.13",
         "@electron/asar@3.4.1": {
             "glob": "file:../../../tools/glob-7.2.3-zero.1.tgz"
