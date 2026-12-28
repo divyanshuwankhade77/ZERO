@@ -11,9 +11,9 @@ Zero is a floating AI assistant for your desktop. It helps beginners understand 
 
 | Your system | File |
 |---|---|
-| **Windows 10 / 11** | [Zero-Setup-1.0.0.exe](https://github.com/divyanshuwankhade77/ZERO/releases/download/v1.0.0/Zero-Setup-1.0.0.exe) |
-| **Kali, Ubuntu, Debian** | [zero_1.0.0_amd64.deb](https://github.com/divyanshuwankhade77/ZERO/releases/download/v1.0.0/zero_1.0.0_amd64.deb) |
-| **Other Linux** | [zero-1.0.0-linux-x64.tar.gz](https://github.com/divyanshuwankhade77/ZERO/releases/download/v1.0.0/zero-1.0.0-linux-x64.tar.gz) |
+| **Windows 10 / 11** | [Zero-Setup-1.0.1.exe](https://github.com/divyanshuwankhade77/ZERO/releases/download/v1.0.1/Zero-Setup-1.0.1.exe) |
+| **Kali, Ubuntu, Debian** | [zero_1.0.1_amd64.deb](https://github.com/divyanshuwankhade77/ZERO/releases/download/v1.0.1/zero_1.0.1_amd64.deb) |
+| **Other Linux** | [zero-1.0.1-linux-x64.tar.gz](https://github.com/divyanshuwankhade77/ZERO/releases/download/v1.0.1/zero-1.0.1-linux-x64.tar.gz) |
 
 All files are for 64-bit Intel/AMD computers. [How to install](#install)
 
@@ -21,7 +21,7 @@ All files are for 64-bit Intel/AMD computers. [How to install](#install)
 
 ## What it does
 
-- **Explains step by step.** One command at a time: what it does and what you should see.
+- **Explains step by step.** Every step, numbered, with its command, what it does and what you should see. Risky steps get a red warning.
 - **Reads your errors.** Paste an error and Zero tells you what it means and what to check.
 - **Learns any GitHub repo.** Add different public repos and ask about them.
 - **Floats on your screen.** The mini chat stays above your other apps.
@@ -49,6 +49,8 @@ Zero also checks whether an install command really belongs to that project, and 
 
 Click **Mini chat** at the top. Drag the little mascot anywhere, click it to ask something, and press Esc to shrink it again.
 
+The mini chat and the main window always show the same chat. Click the list button in the mini chat to see all your saved chats and open any of them.
+
 ![The mini chat: the floating mascot and its small chat window](docs/mini-chat.png)
 
 ## Dark mode
@@ -61,7 +63,7 @@ Click the moon in the bottom left corner, or choose Light, Dark or Same as syste
 
 ### Windows
 
-1. Open `Zero-Setup-1.0.0.exe` and follow the steps. Keep about 1 GB free on your C: drive.
+1. Open `Zero-Setup-1.0.1.exe` and follow the steps. Keep about 1 GB free on your C: drive.
 2. If you see "Windows protected your PC", check that you downloaded the file from this page, then click **More info > Run anyway**. This appears because the installer isn't signed.
 
 ### Kali, Ubuntu, Debian
@@ -69,7 +71,7 @@ Click the moon in the bottom left corner, or choose Light, Dark or Same as syste
 Open a terminal in the folder with the download:
 
 ```bash
-sudo apt install ./zero_1.0.0_amd64.deb
+sudo apt install ./zero_1.0.1_amd64.deb
 ```
 
 Then open **Zero** from the app menu, or type `zero` (without sudo). To remove it: `sudo apt remove zero-mentor`
@@ -77,8 +79,8 @@ Then open **Zero** from the app menu, or type `zero` (without sudo). To remove i
 ### Other Linux
 
 ```bash
-tar -xzf zero-1.0.0-linux-x64.tar.gz
-./zero-1.0.0-linux-x64/start-zero.sh
+tar -xzf zero-1.0.1-linux-x64.tar.gz
+./zero-1.0.1-linux-x64/start-zero.sh
 ```
 
 ### Choose an AI

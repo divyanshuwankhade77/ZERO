@@ -41,11 +41,21 @@ const api: ZeroApi = {
       ipcRenderer.removeListener('conversations:changed', handler)
     }
   },
-  onOpenConversation: (listener) => {
-    const handler = (_event: IpcRendererEvent, id: string): void => listener(id)
-    ipcRenderer.on('conversations:open', handler)
+  getCurrentChat: () => ipcRenderer.invoke('chat:getCurrent'),
+  setCurrentChat: (id) => ipcRenderer.invoke('chat:setCurrent', id),
+  onCurrentChat: (listener) => {
+    const handler = (_event: IpcRendererEvent, id: string | null): void => listener(id)
+    ipcRenderer.on('chat:current', handler)
     return () => {
-      ipcRenderer.removeListener('conversations:open', handler)
+      ipcRenderer.removeListener('chat:current', handler)
+    }
+  },
+  getBusyChats: () => ipcRenderer.invoke('chat:getBusy'),
+  onBusyChats: (listener) => {
+    const handler = (_event: IpcRendererEvent, ids: string[]): void => listener(ids)
+    ipcRenderer.on('chat:busy', handler)
+    return () => {
+      ipcRenderer.removeListener('chat:busy', handler)
     }
   },
   mini: {

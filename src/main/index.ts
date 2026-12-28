@@ -19,6 +19,21 @@ if (process.platform === 'win32') app.setAppUserModelId('app.zero.desktop')
 
 let mainWindow: BrowserWindow | null = null
 const activeRequests = new Map<string, AbortController>()
+/** Which chat each running answer belongs to (request id -> chat id). */
+const busyChats = new Map<string, string>()
+/** The chat both windows show; null is a new, empty chat. */
+let currentChat: string | null = null
+
+const isChatId = (id: unknown): id is string => typeof id === 'string' && id.length > 0 && id.length <= 100
+
+/** Send a message to every Zero window, except `skip`. */
+function broadcast(channel: string, payload?: unknown, skip?: Electron.WebContents): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed() && win.webContents !== skip) win.webContents.send(channel, payload)
+  }
+}
+
+const busyList = (): string[] => [...new Set(busyChats.values())]
 
 function openExternalSafely(url: string): void {
   if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
@@ -77,7 +92,8 @@ function cleanChatRequest(raw: unknown): ChatRequest {
           ...(r.repo.installCheck ? { installCheck: r.repo.installCheck } : {})
         }
       : undefined
-  return { requestId: r.requestId, os, messages, ...(repo ? { repo } : {}) }
+  const conversationId = isChatId(r.conversationId) ? r.conversationId : undefined
+  return { requestId: r.requestId, os, messages, ...(repo ? { repo } : {}), ...(conversationId ? { conversationId } : {}) }
 }
 
 /** Load the UI. The mini chat uses the same page with "#mini". */
@@ -101,9 +117,7 @@ function showMain(): void {
 
 /** Tell the other window that the saved chats changed, so its history list stays current. */
 function notifyOthers(sender: Electron.WebContents): void {
-  for (const win of BrowserWindow.getAllWindows()) {
-    if (win.webContents !== sender && !win.isDestroyed()) win.webContents.send('conversations:changed')
-  }
+  broadcast('conversations:changed', undefined, sender)
 }
 
 /** Right-click menu, and links that open in the browser instead of inside the app. */
@@ -201,8 +215,9 @@ function createWindow(): void {
 function registerIpc(): void {
   handle('conversations:list', () => listConversations())
   handle('conversations:save', (e, conversation: Conversation) => {
-    saveConversation(conversation)
-    notifyOthers(e.sender)
+    // If the other window had added messages, the sender reloads too.
+    if (saveConversation(conversation)) broadcast('conversations:changed')
+    else notifyOthers(e.sender)
   })
   handle('conversations:delete', (e, id: string) => {
     deleteConversation(String(id))
@@ -217,17 +232,24 @@ function registerIpc(): void {
     if (isTrustedSender(e.senderFrame) && Number.isFinite(dx) && Number.isFinite(dy)) miniDragMove(dx, dy)
   })
   handle('mini:dragEnd', () => miniDragEnd())
-  handle('mini:openMain', (_e, conversationId?: string) => {
-    const isNew = !mainWindow
-    showMain()
-    if (typeof conversationId !== 'string' || conversationId.length > 100 || !mainWindow) return
-    const win = mainWindow
-    const open = (): void => {
-      if (!win.isDestroyed()) win.webContents.send('conversations:open', conversationId)
+  handle('mini:openMain', (e, conversationId?: string) => {
+    if (conversationId === undefined || isChatId(conversationId)) {
+      currentChat = conversationId ?? null
+      broadcast('chat:current', currentChat, e.sender)
     }
-    if (isNew) win.webContents.once('did-finish-load', () => setTimeout(open, 400))
-    else open()
+    // A main window that opens now asks for the current chat when its page loads.
+    showMain()
   })
+
+  // Both windows show the same chat: when one opens a chat or starts a new one, the other follows.
+  handle('chat:getCurrent', () => currentChat)
+  handle('chat:setCurrent', (e, id: unknown) => {
+    const next = isChatId(id) ? id : null
+    if (next === currentChat) return
+    currentChat = next
+    broadcast('chat:current', next, e.sender)
+  })
+  handle('chat:getBusy', () => busyList())
 
   handle('settings:get', () => getPublicSettings())
   handle('settings:update', (_e, update: SettingsUpdate) => {
@@ -270,6 +292,10 @@ function registerIpc(): void {
     }
     const controller = new AbortController()
     activeRequests.set(request.requestId, controller)
+    if (request.conversationId) {
+      busyChats.set(request.requestId, request.conversationId)
+      broadcast('chat:busy', busyList())
+    }
 
     // Stream in the background; the invoke resolves immediately.
     streamChat(
@@ -290,12 +316,17 @@ function registerIpc(): void {
           })
         }
       })
-      .finally(() => activeRequests.delete(request.requestId))
+      .finally(() => {
+        activeRequests.delete(request.requestId)
+        if (busyChats.delete(request.requestId)) broadcast('chat:busy', busyList())
+      })
   })
 
-  handle('chat:stop', (_e, requestId: string) => {
-    activeRequests.get(requestId)?.abort()
-    activeRequests.delete(requestId)
+  // Stop an answer by its request id, or by its chat's id (an answer the other window started).
+  handle('chat:stop', (_e, id: string) => {
+    for (const [requestId, chatId] of busyChats) if (chatId === id) activeRequests.get(requestId)?.abort()
+    activeRequests.get(id)?.abort()
+    activeRequests.delete(id)
   })
 }
 

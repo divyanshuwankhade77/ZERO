@@ -114,6 +114,8 @@ export interface SettingsUpdate {
 
 export interface ChatRequest {
   requestId: string
+  /** The chat this answer belongs to, so the other window can show that it is busy. */
+  conversationId?: string
   os: TargetOS
   messages: { role: Role; content: string; sent?: string }[]
   repo?: { fullName: string; url: string; context: string; installHint?: string; installCheck?: InstallCheck }
@@ -171,8 +173,14 @@ export interface ZeroApi {
   copyText(text: string): Promise<void>
   /** Another window saved or deleted a chat. */
   onConversationsChanged(listener: () => void): () => void
-  /** The mini chat asked the full app to show a conversation. */
-  onOpenConversation(listener: (id: string) => void): () => void
+  /** The chat both windows show (null: a new, empty chat). */
+  getCurrentChat(): Promise<string | null>
+  setCurrentChat(id: string | null): Promise<void>
+  /** The other window opened a chat, or started a new one (null). */
+  onCurrentChat(listener: (id: string | null) => void): () => void
+  /** Chats that are getting an answer right now, in any window. */
+  getBusyChats(): Promise<string[]>
+  onBusyChats(listener: (ids: string[]) => void): () => void
   /** The floating mini chat window. */
   mini: MiniApi
 }

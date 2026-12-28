@@ -4,7 +4,7 @@ import type { ChatMessage, Conversation, MiniAnchor, PublicSettings } from '@sha
 import Markdown from '../components/Markdown'
 import SafetyNotice from '../components/SafetyNotice'
 import { StreamingContext } from '../components/InstallBadge'
-import { CloseIcon, PlusIcon, SendIcon, StopIcon, WarningIcon } from '../components/icons'
+import { ChatIcon, CloseIcon, PlusIcon, SendIcon, StopIcon, WarningIcon } from '../components/icons'
 import { checkMessage } from '../lib/risk'
 import { osForMessage } from '../lib/osDetect'
 import { newId, titleFrom } from '../lib/util'
@@ -91,6 +91,24 @@ function ExpandIcon() {
   )
 }
 
+function ListIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+    </svg>
+  )
+}
+
+/** "Today 14:05", "Yesterday", or a date. */
+function when(time: number): string {
+  const d = new Date(time)
+  const day = (t: Date): number => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime()
+  const diff = Math.round((day(new Date()) - day(d)) / 86_400_000)
+  if (diff === 0) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  if (diff === 1) return 'Yesterday'
+  return d.toLocaleDateString([], { day: 'numeric', month: 'short' })
+}
+
 function MinimizeIcon() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
@@ -144,13 +162,29 @@ export default function MiniApp() {
   const [view, setView] = useState<View>('bubble')
   const [anchor, setAnchor] = useState<MiniAnchor>({ right: true, bottom: true })
   const [settings, setSettings] = useState<PublicSettings | null>(null)
-  const [conversation, setConversation] = useState<Conversation | null>(null)
+  // The chat shown here is always the one the main window shows (null: a new chat).
+  const [currentId, setCurrentId] = useState<string | null>(null)
+  // The shown chat as saved, and the chat being answered here (kept up to date word by word).
+  const [loaded, setLoaded] = useState<Conversation | null>(null)
+  const [live, setLiveState] = useState<Conversation | null>(null)
+  const [busyChats, setBusyChats] = useState<string[]>([])
+  // All saved chats, for the chat list.
+  const [chats, setChats] = useState<Conversation[]>([])
+  const [showList, setShowList] = useState(false)
   const [streamId, setStreamId] = useState<{ requestId: string; messageId: string } | null>(null)
   const [text, setText] = useState('')
   const [unread, setUnread] = useState(false)
   const [hover, setHover] = useState(false)
   const [cheer, setCheer] = useState(false)
 
+  const liveRef = useRef<Conversation | null>(null)
+  const setLive = (c: Conversation | null): void => {
+    liveRef.current = c
+    setLiveState(c)
+  }
+  const currentRef = useRef(currentId)
+  currentRef.current = currentId
+  const conversation = live && live.id === currentId ? live : loaded && loaded.id === currentId ? loaded : null
   const conversationRef = useRef<Conversation | null>(null)
   conversationRef.current = conversation
   const streamRef = useRef(streamId)
@@ -168,20 +202,69 @@ export default function MiniApp() {
     if (c && c.messages.length > 0) void window.zero.saveConversation(c)
   }, [])
 
+  /** Load the saved chats, and the shown chat from them. */
+  const reload = useCallback((): void => {
+    const id = currentRef.current
+    void window.zero.listConversations().then((list) => {
+      setChats(list)
+      if (currentRef.current === id) setLoaded(id ? list.find((c) => c.id === id) ?? null : null)
+    })
+  }, [])
+
+  // Follow the main window: the chat it opens, new chats, and changes saved there.
+  useEffect(() => {
+    void window.zero.getCurrentChat().then((id) => {
+      currentRef.current = id
+      setCurrentId(id)
+      reload()
+    })
+    void window.zero.getBusyChats().then(setBusyChats)
+    const offCurrent = window.zero.onCurrentChat((id) => {
+      currentRef.current = id
+      setCurrentId(id)
+      setText('')
+      reload()
+    })
+    const offChanged = window.zero.onConversationsChanged(reload)
+    const offBusy = window.zero.onBusyChats(setBusyChats)
+    return () => {
+      offCurrent()
+      offChanged()
+      offBusy()
+    }
+  }, [reload])
+
+  /** Show a chat here and in the main window. */
+  const showChat = (id: string | null): void => {
+    currentRef.current = id
+    setCurrentId(id)
+    void window.zero.setCurrentChat(id)
+  }
+
+  /** Open a saved chat from the list. */
+  const openChat = (id: string): void => {
+    setShowList(false)
+    setText('')
+    showChat(id)
+    reload()
+  }
+
   // ---------- Streaming ----------
   useEffect(
     () =>
       window.zero.onChatEvent((event) => {
         const s = streamRef.current
         if (!s || event.requestId !== s.requestId) return
-        const patch = (change: (msg: ChatMessage) => ChatMessage): void =>
-          setConversation((c) => (c ? { ...c, messages: c.messages.map((msg) => (msg.id === s.messageId ? change(msg) : msg)) } : c))
+        const patch = (change: (msg: ChatMessage) => ChatMessage): void => {
+          const c = liveRef.current
+          if (c) setLive({ ...c, messages: c.messages.map((msg) => (msg.id === s.messageId ? change(msg) : msg)) })
+        }
         if (event.type === 'sent') {
-          setConversation((c) => {
-            if (!c) return c
+          const c = liveRef.current
+          if (c) {
             const userMsg = [...c.messages].reverse().find((msg) => msg.role === 'user')
-            return { ...c, messages: c.messages.map((msg) => (msg === userMsg ? { ...msg, sent: event.text } : msg)) }
-          })
+            setLive({ ...c, messages: c.messages.map((msg) => (msg === userMsg ? { ...msg, sent: event.text } : msg)) })
+          }
         } else if (event.type === 'delta') {
           patch((msg) => ({ ...msg, content: msg.content + event.text }))
         } else {
@@ -192,8 +275,14 @@ export default function MiniApp() {
             setCheer(true)
             window.setTimeout(() => setCheer(false), 1600)
           }
-          // Save once the answer is complete.
-          window.setTimeout(() => save(conversationRef.current), 0)
+          // Save once the answer is complete. (The live copy is always current, so nothing is lost.)
+          const c = liveRef.current
+          if (c) {
+            const done = { ...c, updatedAt: Date.now() }
+            save(done)
+            setLive(null)
+            setLoaded((prev) => (done.id === currentRef.current ? done : prev))
+          }
         }
       }),
     [save]
@@ -248,7 +337,7 @@ export default function MiniApp() {
 
   const send = (raw: string): void => {
     const value = raw.trim()
-    if (!value || streamRef.current) return
+    if (!value || streamRef.current || otherBusy) return
     const now = Date.now()
     const base: Conversation = conversationRef.current ? { ...conversationRef.current } : {
       id: newId(),
@@ -264,8 +353,11 @@ export default function MiniApp() {
     const reply: ChatMessage = { id: newId(), role: 'assistant', content: '', createdAt: now }
     const history = [...base.messages.filter((msg) => !msg.error && msg.content.trim()), userMessage]
     const next: Conversation = { ...base, messages: [...base.messages, userMessage, reply], updatedAt: now }
-    setConversation(next)
+    setLive(next)
     save(next)
+    setShowList(false)
+    setChats((prev) => [next, ...prev.filter((c) => c.id !== next.id)])
+    if (next.id !== currentRef.current) showChat(next.id)
     setText('')
     const requestId = newId()
     setStreamId({ requestId, messageId: reply.id })
@@ -276,29 +368,45 @@ export default function MiniApp() {
     window.zero
       .startChat({
         requestId,
+        conversationId: next.id,
         os: next.os,
         messages: history.map((msg) => ({ role: msg.role, content: msg.content, sent: msg.sent }))
       })
       .catch((err: unknown) => {
         if (streamRef.current?.requestId !== requestId) return
-        setConversation((c) =>
-          c ? { ...c, messages: c.messages.map((msg) => (msg.id === reply.id ? { ...msg, content: cleanIpcError(err), error: true } : msg)) } : c
-        )
+        const c = liveRef.current
+        if (c) {
+          const failed = { ...c, messages: c.messages.map((msg) => (msg.id === reply.id ? { ...msg, content: cleanIpcError(err), error: true } : msg)) }
+          save(failed)
+          setLive(null)
+          setLoaded((prev) => (failed.id === currentRef.current ? failed : prev))
+        }
         setStreamId(null)
       })
   }
 
   const stop = (): void => {
     const s = streamRef.current
-    if (!s) return
+    // The answer is coming in the main window: stop it there.
+    if (!s) {
+      if (otherBusy && currentId) void window.zero.stopChat(currentId)
+      return
+    }
     void window.zero.stopChat(s.requestId)
     setStreamId(null)
-    window.setTimeout(() => save(conversationRef.current), 0)
+    const c = liveRef.current
+    if (c) {
+      save(c)
+      setLive(null)
+      setLoaded((prev) => (c.id === currentRef.current ? c : prev))
+    }
   }
 
+  // Like the main window: a new chat doesn't stop an answer that is still coming; it is saved when done.
   const newChat = (): void => {
-    if (streamRef.current) stop()
-    setConversation(null)
+    setShowList(false)
+    showChat(null)
+    setLoaded(null)
     setText('')
     inputRef.current?.focus()
   }
@@ -310,8 +418,12 @@ export default function MiniApp() {
     }
   }
 
-  const streaming = streamId !== null
-  const streamingMsg = conversation?.messages.find((msg) => msg.id === streamId?.messageId)
+  // The shown chat is being answered in the main window.
+  const otherBusy = !!currentId && busyChats.includes(currentId) && live?.id !== currentId
+  const otherReplyId = otherBusy ? [...(conversation?.messages ?? [])].reverse().find((msg) => msg.role === 'assistant')?.id : undefined
+  const replyId = streamId && live?.id === currentId ? streamId.messageId : otherReplyId
+  const streaming = streamId !== null || otherBusy
+  const streamingMsg = conversation?.messages.find((msg) => msg.id === replyId)
   const mood: Mood = cheer ? 'happy' : streaming ? (streamingMsg?.content ? 'talking' : 'thinking') : hover ? 'happy' : 'idle'
   const status = streaming ? (streamingMsg?.content ? 'Typing…' : 'Thinking…') : needsSetup ? 'Needs setup' : modelName ? `Ready · ${modelName}` : 'Ready'
 
@@ -404,10 +516,19 @@ export default function MiniApp() {
                   <span className="truncate">{status}</span>
                 </div>
               </div>
+              <HeaderButton
+                title={showList ? 'Back to chat' : 'All chats'}
+                onClick={() => {
+                  if (!showList) reload()
+                  setShowList(!showList)
+                }}
+              >
+                {showList ? <ChatIcon width={16} height={16} /> : <ListIcon />}
+              </HeaderButton>
               <HeaderButton title="New chat" onClick={newChat}>
                 <PlusIcon width={16} height={16} />
               </HeaderButton>
-              <HeaderButton title="Open in Zero" onClick={() => void window.zero.mini.openMain(conversation?.messages.length ? conversation.id : undefined)}>
+              <HeaderButton title="Open in Zero" onClick={() => void window.zero.mini.openMain(currentId ?? undefined)}>
                 <ExpandIcon />
               </HeaderButton>
               <HeaderButton title="Minimize (Esc)" onClick={collapse}>
@@ -420,7 +541,53 @@ export default function MiniApp() {
 
             {/* Messages */}
             <div ref={scrollRef} className="mini-scroll min-h-0 flex-1 select-text overflow-y-auto px-4 py-4">
-              {needsSetup ? (
+              {showList ? (
+                <div aria-label="All chats">
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-fog-400">All chats ({chats.length})</p>
+                    <button
+                      type="button"
+                      onClick={newChat}
+                      className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] text-accent-soft transition hover:bg-accent/10"
+                    >
+                      <PlusIcon width={13} height={13} /> New chat
+                    </button>
+                  </div>
+                  {chats.length === 0 ? (
+                    <p className="mt-6 text-center text-[12.5px] text-fog-400">No saved chats yet. Ask something to start one.</p>
+                  ) : (
+                    <div className="space-y-1">
+                      {[...chats]
+                        .sort((a, b) => b.updatedAt - a.updatedAt)
+                        .map((c, i) => (
+                          <m.button
+                            key={c.id}
+                            type="button"
+                            title={c.title}
+                            onClick={() => openChat(c.id)}
+                            className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition ${
+                              c.id === currentId
+                                ? 'border-accent/50 bg-accent/10'
+                                : 'border-transparent hover:border-ink-600 hover:bg-ink-850'
+                            }`}
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: Math.min(i, 10) * 0.025 }}
+                          >
+                            <ChatIcon width={14} height={14} className="shrink-0 text-fog-400" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[13px] text-head">{c.title}</span>
+                              <span className="block text-[11px] text-fog-400">
+                                {when(c.updatedAt)} · {Math.ceil(c.messages.length / 2)} {c.messages.length > 2 ? 'questions' : 'question'}
+                              </span>
+                            </span>
+                            {busyChats.includes(c.id) && <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-accent" />}
+                          </m.button>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              ) : needsSetup ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
                   <Mascot size={84} mood="sleepy" />
                   <p className="mt-3 text-[14px] font-medium text-head">Zero needs an AI model first</p>
@@ -497,12 +664,12 @@ export default function MiniApp() {
                             <p className="mt-1 whitespace-pre-wrap">{msg.content}</p>
                           </div>
                         ) : msg.content ? (
-                          <StreamingContext.Provider value={msg.id === streamId?.messageId}>
+                          <StreamingContext.Provider value={msg.id === replyId}>
                             <div className="mini-markdown">
-                              <Markdown content={msg.content} streaming={msg.id === streamId?.messageId} />
+                              <Markdown content={msg.content} streaming={msg.id === replyId} />
                             </div>
                           </StreamingContext.Provider>
-                        ) : msg.id === streamId?.messageId ? (
+                        ) : msg.id === replyId ? (
                           <Dots />
                         ) : (
                           <p className="text-[12.5px] italic text-fog-400">(stopped)</p>

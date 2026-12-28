@@ -2,6 +2,7 @@ import { Children, isValidElement, memo, type ReactElement, type ReactNode } fro
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import CommandBlock from './CommandBlock'
+import { WarningIcon } from './icons'
 import { normalizeMarkdown } from '../lib/normalize'
 
 function textOf(node: ReactNode): string {
@@ -34,7 +35,7 @@ const components: Components = {
       </a>
     )
   },
-  // "> **Warning:** ..." becomes an amber callout.
+  // "> **Warning:** ..." becomes a red warning box.
   // (its first paragraph is rendered as the callout by the `p` handler below, so don't wrap twice).
   blockquote({ children }) {
     if (isWarning(textOf(children))) return <>{children}</>
@@ -44,7 +45,8 @@ const components: Components = {
   p({ children }) {
     if (isWarning(textOf(children))) {
       return (
-        <blockquote className="warning">
+        <blockquote className="warning" role="alert">
+          <WarningIcon width={17} height={17} className="warning-icon" aria-hidden />
           <p>{children}</p>
         </blockquote>
       )

@@ -2,6 +2,27 @@
 
 Versions follow [Semantic Versioning](https://semver.org): the first number changes for big changes that break something, the second for new features, the third for fixes.
 
+## [1.0.1] - 2026-12-28
+
+### New
+
+- The mini chat has a list of all your saved chats. Open any old chat and keep going, or start a new one
+- The mini chat and the main window always show the same chat. Open a chat, or start a new one, in either window and the other follows
+- Answers now give every step at once, numbered Step 1, Step 2 and so on, each with its command, what it does and what you will see
+- Errors are fixed step by step too: check the cause, fix it, then check that it works
+- Warnings before risky steps are now bright red, so they can't be missed
+
+### Fixed
+
+- A reply sent in one window now shows in the other window too
+- Reopening the mini chat brings back the chat you were on
+- When both windows add to the same chat, every message is kept, in order
+- While one window is answering, the other shows it and waits, so two questions can't clash
+
+### Security
+
+- Updated Electron to 45.8.2, which includes the latest Chromium security fixes
+
 ## [1.0.0] - 2026-12-15
 
 The first official release, for Windows and Linux.

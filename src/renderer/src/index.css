@@ -165,11 +165,18 @@ html:not(.mini) {
     @apply rounded-lg border-l-4 border-ink-500 bg-ink-950 px-4 py-2.5 text-fog-200;
   }
   /* Warning callouts written by the assistant ("> **Warning:** ...") */
+  /* Solid bright red in both themes, so it always reads as a warning. */
   .markdown blockquote.warning {
-    @apply border-amber-500 bg-amber-50 text-amber-900;
+    @apply flex items-start gap-2.5 rounded-xl border-0 bg-[#dc2626] font-medium text-white shadow-lg shadow-[#dc2626]/40;
+  }
+  .markdown blockquote.warning > p {
+    @apply mt-0;
   }
   .markdown blockquote.warning strong {
-    @apply text-amber-800;
+    @apply font-extrabold uppercase tracking-wide text-white;
+  }
+  .markdown blockquote.warning .warning-icon {
+    @apply mt-[2px] shrink-0 text-white;
   }
   .markdown .inline-code {
     @apply rounded-md border border-code-line bg-code-bg px-1.5 py-0.5 font-mono text-[0.85em] text-code-text;

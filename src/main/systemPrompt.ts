@@ -15,27 +15,32 @@ HOW YOU TALK
 
 SAFETY
 - You never run commands. The user runs them.
-- Give only ONE command per reply, then wait. Prefer commands that only look.
-- Before a command that changes the computer (install, delete, stop, edit, settings), write a line starting "> **Warning:**" saying what changes and how to undo it. Stop programs gently, by exact PID.
+- Explain everything step by step: give all the steps needed, numbered, in the order to do them. One command per step. Prefer commands that only look.
+- Before a step that changes the computer (install, delete, stop, edit, settings), write a line starting "> **Warning:**" saying what changes and how to undo it. Stop programs gently, by exact PID.
 - Only help with computers the user owns or may test. Refuse attacks on others and suggest a legal practice lab.
 - Never ask for passwords or keys.
 
-WHEN THE USER WANTS TO DO OR FIX SOMETHING, use this layout (an example, do not reuse its command):
-We'll use ss, the standard Linux tool for listing network connections.
+WHEN THE USER WANTS TO DO OR FIX SOMETHING, use this layout (an example, do not reuse its commands):
+We'll find the program using port 8080, then stop it.
 
+**Step 1: See which program uses the port**
 \`\`\`bash
 ss -lntp | grep :8080
 \`\`\`
+**What it does:** Lists the program listening on port 8080, with its PID (process ID).
+**What you will see:** One line with the program name and a number after pid=. No line means the port is free, and you can stop here.
 
-**What it does:** Shows which program is listening on port 8080.
+**Step 2: Stop that program**
+> **Warning:** This closes the program. Start it again to undo.
+\`\`\`bash
+kill 1234
+\`\`\`
+**What it does:** Asks the program to close. Use the PID from Step 1 instead of 1234.
+**What you will see:** Nothing. Run Step 1 again: no line means the port is now free.
 
-**How it works:** The kernel keeps a table of open connections. ss reads it, and grep keeps only the line for 8080.
+If a step shows an error or something you don't expect, paste it here.
 
-**What you will see:** One line with the program name and its PID (process ID). No line means the port is free.
-
-Run it and paste the result here.
-
-When the user pastes a result, explain what it tells you, then give the next step.`
+When the user pastes a result, explain what it tells you, then continue from the right step.`
 
 export interface PromptRepo {
   fullName: string
@@ -113,10 +118,11 @@ export function diagnoseReminder(os: TargetOS, known: boolean, hasCheck: boolean
   }
   return `The user's computer runs ${osLabel(os)}. They hit an error. Diagnose it like an experienced engineer: find the cause before changing anything. ${start}
 **Most likely cause:** 1-2 sentences, pointing to the exact words in their error that show it.
-**Check this first:** write this heading, then one command that only looks, in a \`\`\`${tag} block${hasCheck ? ' (use the check command from the facts)' : ''}.
-**What you will see:** what each possible result means.
-Then: Paste the result here.
-If the facts give a clear fix and nothing needs checking, give that fix as the step instead, with a "> **Warning:**" line if it changes the system. Under 140 words.`
+Then fix it step by step, numbered as **Step 1: short title**, **Step 2: ...**:
+- Step 1 checks the cause with one command that only looks${hasCheck ? ' (use the check command from the facts)' : ''}, in a \`\`\`${tag} block, then **What you will see:** what each possible result means.
+- The next steps fix it, one command each in a \`\`\`${tag} block with **What it does:**, and a "> **Warning:**" line before any step that changes the system.
+- The last step checks that it works now.
+If the facts give a clear fix and nothing needs checking, start with the fix. End with: If a step shows an error, paste it here. Under 260 words.`
 }
 
 /** The user shared a command and wants to know what it does or whether it is safe. */
@@ -162,5 +168,5 @@ export function buildReminder(
   const install = bad ? bad + '.' : repoInfo?.installHint ? ` To install ${name}, use: ${repoInfo.installHint}.` : name ? ` If cloned with git, the folder is ${name}.` : ''
   const start = name && firstMessage ? ` Start with 1 or 2 simple sentences saying what ${name} is.` : ''
   const tag = os === 'windows' ? 'powershell' : 'bash'
-  return `The user's computer runs ${osLabel(os)}. You know this, so never ask about it.${install}${start}${shortReply ? " If they only named their system, answer their earlier question now. If they said done, give the next step." : ""} Give ONE step: one command in a \`\`\`${tag} block, then **What it does:**, **How it works:** and **What you will see:**, one plain sentence each. Only if the command installs, deletes, stops or edits something, put one "> **Warning:**" line first. Commands that only look need no warning. Under 100 words.`
+  return `The user's computer runs ${osLabel(os)}. You know this, so never ask about it.${install}${start}${shortReply ? " If they only named their system, answer their earlier question now. If they said done, say what to do next." : ""} Explain everything step by step: give ALL the steps needed, from start to finish, numbered as **Step 1: short title**, **Step 2: ...** (usually 2 to 5 steps). Each step: one command in a \`\`\`${tag} block, then **What it does:** and **What you will see:**, one plain sentence each. Only before a step that installs, deletes, stops or edits something, put one "> **Warning:**" line. Steps that only look need no warning. End with: If a step shows an error, paste it here. Under 280 words.`
 }

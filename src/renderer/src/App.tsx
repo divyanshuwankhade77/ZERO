@@ -48,6 +48,8 @@ export default function App() {
   const [notice, setNotice] = useState<{ text: string; kind: 'info' | 'warn' } | null>(null)
   const [savedRepos, setSavedRepos] = useState<RepoContext[]>([])
   const [repoModalMode, setRepoModalMode] = useState<'chat' | 'library'>('chat')
+  /** Chats getting an answer right now, in either window. */
+  const [busyChats, setBusyChats] = useState<string[]>([])
 
   // Refs mirror state for use inside IPC event handlers.
   const streamRef = useRef<ActiveStream | null>(null)
@@ -95,21 +97,40 @@ export default function App() {
         })
       })
     })
-    const offOpen = window.zero.onOpenConversation((id) => {
+    // The mini chat opened a chat, or started a new one: show the same.
+    const offCurrent = window.zero.onCurrentChat((id) => {
+      if (id === null) {
+        newChatRef.current()
+        return
+      }
+      setActiveId(id)
       void window.zero.listConversations().then((list) => {
-        setConversations((prev) => {
-          const found = list.find((c) => c.id === id)
-          if (!found) return prev
-          return prev.some((c) => c.id === id) ? prev.map((c) => (c.id === id && !dirty.current.has(id) ? found : c)) : [found, ...prev]
-        })
-        setActiveId(id)
+        const found = list.find((c) => c.id === id)
+        if (!found) return // not saved yet: it arrives with the next change
+        setConversations((prev) =>
+          prev.some((c) => c.id === id) ? prev.map((c) => (c.id === id && !dirty.current.has(id) ? found : c)) : [found, ...prev]
+        )
       })
+    })
+    const offBusy = window.zero.onBusyChats(setBusyChats)
+    void window.zero.getBusyChats().then(setBusyChats)
+    // Opened from the mini chat: start on the chat it shows.
+    void window.zero.getCurrentChat().then((id) => {
+      if (id) setActiveId(id)
+      synced.current = true
     })
     return () => {
       offChanged()
-      offOpen()
+      offCurrent()
+      offBusy()
     }
   }, [])
+
+  // Tell the mini chat which chat is open here.
+  const synced = useRef(false)
+  useEffect(() => {
+    if (synced.current) void window.zero.setCurrentChat(activeId)
+  }, [activeId])
 
   // ---------- Saving (debounced, only conversations that changed) ----------
   const flush = useCallback((): void => {
@@ -229,7 +250,7 @@ export default function App() {
   }
 
   const send = async (text: string): Promise<void> => {
-    if (streamRef.current || repoLoading) return
+    if (streamRef.current || repoLoading || otherBusy) return
     setNotice(null)
 
     // Prefer the saved copy of the attached repo: it may be newer than the one stored in an old chat.
@@ -297,6 +318,7 @@ export default function App() {
     setConversations((prev) => [updated, ...prev.filter((c) => c.id !== updated.id)])
     setActiveId(updated.id)
 
+    void window.zero.setCurrentChat(updated.id)
     const s: ActiveStream = {
       requestId: newId(),
       conversationId: updated.id,
@@ -307,6 +329,7 @@ export default function App() {
     window.zero
       .startChat({
         requestId: s.requestId,
+        conversationId: updated.id,
         os: updated.os,
         messages: history.map((m) => ({ role: m.role, content: m.content, sent: m.sent })),
         repo: updated.repo
@@ -341,6 +364,12 @@ export default function App() {
     setDraftRepo(undefined)
     setNotice(null)
   }
+  const newChatRef = useRef(newChat)
+  newChatRef.current = newChat
+
+  // The open chat is being answered in the mini chat: show it thinking, and don't send a second question.
+  const otherBusy = !!active && busyChats.includes(active.id) && stream?.conversationId !== active.id
+  const otherReplyId = otherBusy ? [...active.messages].reverse().find((m) => m.role === 'assistant')?.id ?? null : null
 
   const remove = (id: string): void => {
     const conversation = conversations.find((c) => c.id === id)
@@ -443,7 +472,7 @@ export default function App() {
           <MessageList
             key={active.id}
             messages={active.messages}
-            streamingMessageId={stream?.conversationId === active.id ? stream.messageId : null}
+            streamingMessageId={stream?.conversationId === active.id ? stream.messageId : otherReplyId}
             onOpenSettings={() => setShowSettings(true)}
           />
           </RepoNameContext.Provider>
@@ -485,9 +514,9 @@ export default function App() {
         </AnimatePresence>
 
         <Composer
-          streaming={stream !== null || repoLoading !== null}
+          streaming={stream !== null || repoLoading !== null || otherBusy}
           onSend={(t) => void send(t)}
-          onStop={stop}
+          onStop={() => (otherBusy && active ? void window.zero.stopChat(active.id) : stop())}
           focusKey={activeId ?? 'new'}
         />
       </main>

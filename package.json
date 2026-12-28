@@ -1,7 +1,7 @@
 {
     "name": "zero",
     "productName": "Zero",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Zero - an AI mentor for beginners learning cybersecurity, Linux, Windows and networking.",
     "main": "./out/main/index.js",
     "author": "Divyanshu Wankhade",
@@ -33,7 +33,7 @@
         "@types/react-dom": "^18.3.1",
         "@vitejs/plugin-react": "^6.3.1",
         "autoprefixer": "^10.4.20",
-        "electron": "^45.7.0",
+        "electron": "^45.8.2",
         "electron-builder": "^26.18.0",
         "electron-vite": "^6.0.0",
         "motion": "^12.43.0",

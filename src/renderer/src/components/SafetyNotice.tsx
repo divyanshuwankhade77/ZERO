@@ -30,10 +30,10 @@ export default function SafetyNotice({ report, pasted = false }: { report: Safet
     )
   }
   return (
-    <div className="flex items-start gap-2 border-amber-300/60 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-      <WarningIcon width={15} height={15} className="mt-0.5 shrink-0 text-amber-600" />
+    <div className="flex items-start gap-2 bg-[#dc2626] px-3 py-2 text-xs font-medium leading-5 text-white">
+      <WarningIcon width={15} height={15} className="mt-0.5 shrink-0 text-white" />
       <span>
-        <strong className="font-semibold text-amber-800">{pasted ? 'Zero safety check: changes your system.' : 'Changes your system.'}</strong>{' '}
+        <strong className="font-extrabold uppercase tracking-wide text-white">{pasted ? 'Zero safety check: changes your system.' : 'Changes your system.'}</strong>{' '}
         {report.caution.map(sentence).join(' ')}
       </span>
     </div>

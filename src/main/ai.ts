@@ -20,8 +20,8 @@ const MAX_HISTORY = 40
 export const NUM_CTX = 8192
 
 /** Cap on answer length: on a CPU, every generated word costs time. */
-const MAX_ANSWER_TOKENS = 400
-/** Explanations ("what is it?", "how does it work?") need more room than a single step. */
+const MAX_ANSWER_TOKENS = 700
+/** Explanations ("what is it?", "how does it work?"). Step-by-step answers get more room (above). */
 const MAX_EXPLAIN_TOKENS = 500
 
 // "Is this safe?", "what does this command do?": the user wants a command reviewed.
