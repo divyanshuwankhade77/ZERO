@@ -331,6 +331,25 @@ export default function MiniApp() {
     }
   }, [view])
 
+  // The keyboard shortcut (Ctrl + Alt + Z): open the chat from anywhere, or shrink it back.
+  const openPanelRef = useRef(openPanel)
+  openPanelRef.current = openPanel
+  useEffect(() => {
+    const toggle = (action: 'expand' | 'collapse'): void => {
+      if (action === 'collapse') {
+        if (viewRef.current === 'panel') collapse()
+      } else if (viewRef.current === 'bubble') {
+        void openPanelRef.current()
+      } else {
+        inputRef.current?.focus()
+      }
+    }
+    const off = window.zero.mini.onToggle(toggle)
+    // The shortcut opened this window: show the chat at once, not just the mascot.
+    void window.zero.mini.takeExpand().then((yes) => yes && toggle('expand'))
+    return off
+  }, [])
+
   // ---------- Chat ----------
   const needsSetup = settings && !settings.ready
   const modelName = settings?.modelName ?? ''

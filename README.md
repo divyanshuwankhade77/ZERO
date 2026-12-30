@@ -7,13 +7,15 @@
 
 Zero is a floating AI assistant for your desktop. It helps beginners understand **Linux commands, Windows, networking and cybersecurity basics**, one simple step at a time.
 
+🌐 **Website:** [divyanshuwankhade77.github.io/ZERO](https://divyanshuwankhade77.github.io/ZERO/)
+
 ## Download
 
 | Your system | File |
 |---|---|
-| **Windows 10 / 11** | [Zero-Setup-1.0.1.exe](https://github.com/divyanshuwankhade77/ZERO/releases/download/v1.0.1/Zero-Setup-1.0.1.exe) |
-| **Kali, Ubuntu, Debian** | [zero_1.0.1_amd64.deb](https://github.com/divyanshuwankhade77/ZERO/releases/download/v1.0.1/zero_1.0.1_amd64.deb) |
-| **Other Linux** | [zero-1.0.1-linux-x64.tar.gz](https://github.com/divyanshuwankhade77/ZERO/releases/download/v1.0.1/zero-1.0.1-linux-x64.tar.gz) |
+| **Windows 10 / 11** | [Zero-Setup-1.0.2.exe](https://github.com/divyanshuwankhade77/ZERO/releases/download/v1.0.2/Zero-Setup-1.0.2.exe) |
+| **Kali, Ubuntu, Debian** | [zero_1.0.2_amd64.deb](https://github.com/divyanshuwankhade77/ZERO/releases/download/v1.0.2/zero_1.0.2_amd64.deb) |
+| **Other Linux** | [zero-1.0.2-linux-x64.tar.gz](https://github.com/divyanshuwankhade77/ZERO/releases/download/v1.0.2/zero-1.0.2-linux-x64.tar.gz) |
 
 All files are for 64-bit Intel/AMD computers. [How to install](#install)
 
@@ -51,6 +53,8 @@ Click **Mini chat** at the top. Drag the little mascot anywhere, click it to ask
 
 The mini chat and the main window always show the same chat. Click the list button in the mini chat to see all your saved chats and open any of them.
 
+Press **Ctrl + Alt + Z** anywhere to open or close the mini chat. The first time, Zero opens the full window so you can set up an AI. After that it starts as the mini chat. You can change both in **Settings**.
+
 ![The mini chat: the floating mascot and its small chat window](docs/mini-chat.png)
 
 ## Dark mode
@@ -63,7 +67,7 @@ Click the moon in the bottom left corner, or choose Light, Dark or Same as syste
 
 ### Windows
 
-1. Open `Zero-Setup-1.0.1.exe` and follow the steps. Keep about 1 GB free on your C: drive.
+1. Open `Zero-Setup-1.0.2.exe` and follow the steps. Keep about 1 GB free on your C: drive.
 2. If you see "Windows protected your PC", check that you downloaded the file from this page, then click **More info > Run anyway**. This appears because the installer isn't signed.
 
 ### Kali, Ubuntu, Debian
@@ -71,7 +75,7 @@ Click the moon in the bottom left corner, or choose Light, Dark or Same as syste
 Open a terminal in the folder with the download:
 
 ```bash
-sudo apt install ./zero_1.0.1_amd64.deb
+sudo apt install ./zero_1.0.2_amd64.deb
 ```
 
 Then open **Zero** from the app menu, or type `zero` (without sudo). To remove it: `sudo apt remove zero-mentor`
@@ -79,8 +83,8 @@ Then open **Zero** from the app menu, or type `zero` (without sudo). To remove i
 ### Other Linux
 
 ```bash
-tar -xzf zero-1.0.1-linux-x64.tar.gz
-./zero-1.0.1-linux-x64/start-zero.sh
+tar -xzf zero-1.0.2-linux-x64.tar.gz
+./zero-1.0.2-linux-x64/start-zero.sh
 ```
 
 ### Choose an AI
@@ -127,6 +131,7 @@ The automatic checks open both windows and test system detection, saving and dar
 ## Privacy and safety
 
 - Chats stay on your computer. With an online AI, your messages go to that service.
+- In **Settings**, you can export all your chats to one file or delete them all.
 - API keys are encrypted by your system and never shown again. On Linux without a keyring, Zero forgets them when you close it.
 - AI can be wrong. Read a command before you run it, and only test systems you own or have permission to test.
 
@@ -173,7 +178,7 @@ Zero uses [Semantic Versioning](https://semver.org). Changes are in [CHANGELOG.m
 
 1. Change the version with `npm version <new version> --no-git-tag-version`.
 2. Update the download links above and add the version to `CHANGELOG.md`. `npm test` checks both.
-3. Commit, then push a tag such as `v1.0.1`. GitHub builds and tests everything and prepares a **draft** release.
+3. Commit, then push a tag such as `v1.0.2`. GitHub builds and tests everything and prepares a **draft** release.
 4. Look it over and press **Publish**.
 
 ## License

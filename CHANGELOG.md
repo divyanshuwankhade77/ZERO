@@ -2,6 +2,21 @@
 
 Versions follow [Semantic Versioning](https://semver.org): the first number changes for big changes that break something, the second for new features, the third for fixes.
 
+## [1.0.2] - 2026-12-30
+
+### New
+
+- Settings are arranged into clear sections
+- Press Ctrl + Alt + Z anywhere to open or close the mini chat. You can turn this off in Settings
+- After the first start, Zero opens as the mini chat. The first start still shows the full window, to set up an AI
+- Export all your chats to one file, or delete them all, from Settings
+- Settings shows the version and a support email, and a link to check for updates
+- Zero now has a website: https://divyanshuwankhade77.github.io/ZERO/
+
+### Changed
+
+- Red warnings are softer and easier on the eyes, but still clear
+
 ## [1.0.1] - 2026-12-28
 
 ### New

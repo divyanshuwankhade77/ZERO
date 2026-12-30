@@ -1,7 +1,7 @@
 {
     "name": "zero",
     "productName": "Zero",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "Zero - an AI mentor for beginners learning cybersecurity, Linux, Windows and networking.",
     "main": "./out/main/index.js",
     "author": "Divyanshu Wankhade",

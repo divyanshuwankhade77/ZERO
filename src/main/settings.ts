@@ -17,6 +17,10 @@ interface StoredSettings {
   ollamaUrl: string
   ollamaModel: string
   services: Record<ServiceId, StoredService>
+  miniShortcut: boolean
+  miniOnStart: boolean
+  /** Zero has been opened before (the first start shows the full window). */
+  firstRunDone: boolean
 }
 
 const file = (): string => join(app.getPath('userData'), 'settings.json')
@@ -52,7 +56,10 @@ function load(): StoredSettings {
       provider: raw.provider === 'openai' ? 'custom' : isServiceId(raw.provider) ? raw.provider : 'ollama',
       ollamaUrl: asText(raw.ollamaUrl, 'http://127.0.0.1:11434'),
       ollamaModel: asText(raw.ollamaModel),
-      services
+      services,
+      miniShortcut: raw.miniShortcut !== false,
+      miniOnStart: raw.miniOnStart !== false,
+      firstRunDone: raw.firstRunDone === true
     }
   }
   return settings
@@ -60,6 +67,15 @@ function load(): StoredSettings {
 
 function save(): void {
   writeJsonAtomic(file(), load())
+}
+
+/** True only the very first time Zero starts on this computer. */
+export function takeFirstRun(): boolean {
+  const s = load()
+  if (s.firstRunDone) return false
+  s.firstRunDone = true
+  save()
+  return true
 }
 
 export function getSettings(): StoredSettings {
@@ -117,7 +133,9 @@ export function getPublicSettings(): PublicSettings {
     ollamaModel: s.ollamaModel,
     services,
     modelName: p === 'ollama' ? s.ollamaModel : services[p].model,
-    ready: p === 'ollama' ? Boolean(s.ollamaModel) : Boolean(services[p].model) && (services[p].keySource !== 'none' || !needsKey(services[p].baseUrl))
+    ready: p === 'ollama' ? Boolean(s.ollamaModel) : Boolean(services[p].model) && (services[p].keySource !== 'none' || !needsKey(services[p].baseUrl)),
+    miniShortcut: s.miniShortcut,
+    miniOnStart: s.miniOnStart
   }
 }
 
@@ -207,6 +225,8 @@ export function updateSettings(update: SettingsUpdate): PublicSettings {
 
   if (update.provider === 'ollama' || isServiceId(update.provider)) s.provider = update.provider
   if (isTheme(update.theme)) s.theme = update.theme
+  if (typeof update.miniShortcut === 'boolean') s.miniShortcut = update.miniShortcut
+  if (typeof update.miniOnStart === 'boolean') s.miniOnStart = update.miniOnStart
   s.ollamaUrl = ollamaUrl
   if (typeof update.ollamaModel === 'string') s.ollamaModel = update.ollamaModel.trim().slice(0, 200)
 

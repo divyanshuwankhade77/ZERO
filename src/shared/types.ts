@@ -95,6 +95,10 @@ export interface PublicSettings {
   modelName: string
   /** The chosen provider has everything it needs. */
   ready: boolean
+  /** The keyboard shortcut that opens the mini chat from anywhere is turned on. */
+  miniShortcut: boolean
+  /** Open the mini chat, with its chat box, every time Zero starts. */
+  miniOnStart: boolean
 }
 
 export interface ServiceUpdate {
@@ -110,6 +114,25 @@ export interface SettingsUpdate {
   ollamaUrl?: string
   ollamaModel?: string
   services?: Partial<Record<ServiceId, ServiceUpdate>>
+  miniShortcut?: boolean
+  miniOnStart?: boolean
+}
+
+/** Shown in Settings: version, support and the mini chat shortcut. */
+export interface AppInfo {
+  version: string
+  supportEmail: string
+  shortcut: string
+  /** The shortcut works right now (false when it is off, or another app already uses it). */
+  shortcutActive: boolean
+}
+
+/** What happened when the chats were saved to a file. */
+export interface ExportResult {
+  /** False when the user closed the save window. */
+  saved: boolean
+  count: number
+  path?: string
 }
 
 export interface ChatRequest {
@@ -181,6 +204,14 @@ export interface ZeroApi {
   /** Chats that are getting an answer right now, in any window. */
   getBusyChats(): Promise<string[]>
   onBusyChats(listener: (ids: string[]) => void): () => void
+  /** Version, support email and the shortcut's state. */
+  getAppInfo(): Promise<AppInfo>
+  /** Save every chat to a Markdown file the user picks. */
+  exportChats(): Promise<ExportResult>
+  /** Delete every saved chat (the Settings screen asks first). */
+  clearChats(): Promise<void>
+  /** Open the user's email app with a message to the support address. */
+  emailSupport(): Promise<void>
   /** The floating mini chat window. */
   mini: MiniApi
 }
@@ -203,4 +234,8 @@ export interface MiniApi {
   openMain(conversationId?: string): Promise<void>
   /** Mouse position relative to the mini window's top-left corner. */
   onCursor(listener: (point: { x: number; y: number }) => void): () => void
+  /** The keyboard shortcut was pressed: open the chat, or shrink it back. */
+  onToggle(listener: (action: 'expand' | 'collapse') => void): () => void
+  /** True once if the shortcut opened this window, so the chat should open right away. */
+  takeExpand(): Promise<boolean>
 }

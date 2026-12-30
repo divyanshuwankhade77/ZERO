@@ -60,3 +60,9 @@ export function deleteConversation(id: string): void {
   cache = load().filter((c) => c.id !== id)
   writeJsonAtomic(file(), cache)
 }
+
+/** Delete every saved chat. */
+export function clearConversations(): void {
+  cache = []
+  writeJsonAtomic(file(), cache)
+}

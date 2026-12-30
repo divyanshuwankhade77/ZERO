@@ -1,16 +1,18 @@
-import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeTheme, session, shell, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeTheme, session, shell, type IpcMainInvokeEvent } from 'electron'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import icon from '../../resources/icon.png?asset'
 import { OS_OPTIONS, type ChatEvent, type ChatRequest, type Conversation, type RepoContext, type SettingsUpdate, type TargetOS } from '@shared/types'
-import { deleteConversation, listConversations, saveConversation } from './conversations'
-import { getPublicSettings, getSettings, updateSettings } from './settings'
+import { clearConversations, deleteConversation, listConversations, saveConversation } from './conversations'
+import { exportChats } from './chatExport'
+import { MINI_SHORTCUT, SUPPORT_EMAIL } from '@shared/app'
+import { getPublicSettings, getSettings, takeFirstRun, updateSettings } from './settings'
 import { isServiceId } from '@shared/providers'
 import { listOllamaModels, listServiceModels, streamChat, testConnection, warmupOllama } from './ai'
 import { fetchRepo } from './github'
 import { hostOs } from './hostOs'
 import { checkCodeBlock, refreshOldRepos, addRepo, listRepos, removeRepo, saveRepo } from './repoLibrary'
-import { closeMini, miniDragEnd, miniDragMove, miniDragStart, openMini, setMiniMode, type MiniMode } from './mini'
+import { closeMini, miniDragEnd, miniDragMove, miniDragStart, miniMode, miniWindow, openMini, setMiniMode, type MiniMode } from './mini'
 
 // NOTE: Zero never executes terminal commands. There is deliberately no child_process
 // (or any other command-execution) code anywhere in this app. Users copy and run commands themselves.
@@ -34,6 +36,41 @@ function broadcast(channel: string, payload?: unknown, skip?: Electron.WebConten
 }
 
 const busyList = (): string[] => [...new Set(busyChats.values())]
+
+/** Set when the shortcut opened the mini chat: its page asks for it once it has loaded. */
+let expandOnLoad = false
+
+/** The shortcut: open the mini chat (and its panel), or shrink it back when it is already in front. */
+function toggleMini(): void {
+  const win = miniWindow()
+  if (!win) {
+    expandOnLoad = true
+    openMini(preloadPath(), loadPage, guardWindow)
+    return
+  }
+  if (miniMode() === 'panel' && win.isFocused()) {
+    win.webContents.send('mini:toggle', 'collapse')
+    return
+  }
+  win.show()
+  win.focus()
+  win.webContents.send('mini:toggle', 'expand')
+}
+
+/** Turn the shortcut on or off to match the setting. Another app may already own it. */
+function applyShortcut(): void {
+  const wanted = getSettings().miniShortcut
+  const has = globalShortcut.isRegistered(MINI_SHORTCUT)
+  if (wanted && !has) {
+    try {
+      globalShortcut.register(MINI_SHORTCUT, toggleMini)
+    } catch (err) {
+      console.error('[zero] could not register the mini chat shortcut:', err)
+    }
+  } else if (!wanted && has) {
+    globalShortcut.unregister(MINI_SHORTCUT)
+  }
+}
 
 function openExternalSafely(url: string): void {
   if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
@@ -223,6 +260,28 @@ function registerIpc(): void {
     deleteConversation(String(id))
     notifyOthers(e.sender)
   })
+  handle('conversations:clear', () => {
+    // Stop running answers first, so none of them saves its chat again afterwards.
+    for (const controller of activeRequests.values()) controller.abort()
+    clearConversations()
+    currentChat = null
+    broadcast('chat:current', null)
+    broadcast('conversations:changed')
+  })
+  handle('conversations:export', (e) => exportChats(BrowserWindow.fromWebContents(e.sender)))
+
+  handle('app:info', () => ({
+    version: app.getVersion(),
+    supportEmail: SUPPORT_EMAIL,
+    shortcut: MINI_SHORTCUT,
+    shortcutActive: globalShortcut.isRegistered(MINI_SHORTCUT)
+  }))
+  // The address is fixed here, so the page can't make Zero open any other link.
+  handle('support:email', () => {
+    if (!SUPPORT_EMAIL) return
+    const subject = encodeURIComponent(`Zero ${app.getVersion()}: help`)
+    void shell.openExternal(`mailto:${SUPPORT_EMAIL}?subject=${subject}`)
+  })
 
   handle('mini:open', () => openMini(preloadPath(), loadPage, guardWindow))
   handle('mini:close', () => closeMini())
@@ -232,6 +291,11 @@ function registerIpc(): void {
     if (isTrustedSender(e.senderFrame) && Number.isFinite(dx) && Number.isFinite(dy)) miniDragMove(dx, dy)
   })
   handle('mini:dragEnd', () => miniDragEnd())
+  handle('mini:takeExpand', () => {
+    const value = expandOnLoad
+    expandOnLoad = false
+    return value
+  })
   handle('mini:openMain', (e, conversationId?: string) => {
     if (conversationId === undefined || isChatId(conversationId)) {
       currentChat = conversationId ?? null
@@ -256,6 +320,7 @@ function registerIpc(): void {
     const updated = updateSettings(update ?? {})
     // Light or dark: every window follows at once.
     if (nativeTheme.themeSource !== updated.theme) nativeTheme.themeSource = updated.theme
+    applyShortcut()
     return updated
   })
 
@@ -353,13 +418,24 @@ if (!app.requestSingleInstanceLock()) {
     nativeTheme.themeSource = getSettings().theme
     nativeTheme.on('updated', () => mainWindow?.setBackgroundColor(pageColor()))
     registerIpc()
-    createWindow()
+    applyShortcut()
+    // The first start shows the full window, to set up the AI. After that Zero opens as the mini
+    // chat, ready to type (the user can turn this off in Settings). "Open in Zero" shows the full window.
+    const firstRun = takeFirstRun()
+    if (!firstRun && getSettings().miniOnStart) {
+      expandOnLoad = true
+      openMini(preloadPath(), loadPage, guardWindow)
+    } else {
+      createWindow()
+    }
     // Load the local model in the background now, so the first question doesn't wait for it.
     void warmupOllama({ os: hostOs() })
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
   })
+
+  app.on('will-quit', () => globalShortcut.unregisterAll())
 
   app.on('window-all-closed', () => {
     for (const controller of activeRequests.values()) controller.abort()

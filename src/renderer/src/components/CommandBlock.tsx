@@ -40,7 +40,7 @@ export default function CommandBlock({ lang, code }: Props) {
   const border = danger
     ? 'border-red-400/50'
     : safety.level === 'caution'
-      ? 'border-[#dc2626] shadow-[0_0_0_1px_#dc2626]'
+      ? 'border-red-600/70'
       : kind === 'output'
         ? 'border-ink-600'
         : 'border-term-edge'

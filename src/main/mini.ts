@@ -140,6 +140,10 @@ export function openMini(
   trackCursor()
 }
 
+export function miniMode(): MiniMode {
+  return mode
+}
+
 export function miniWindow(): BrowserWindow | null {
   return mini && !mini.isDestroyed() ? mini : null
 }

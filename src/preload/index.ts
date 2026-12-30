@@ -58,6 +58,10 @@ const api: ZeroApi = {
       ipcRenderer.removeListener('chat:busy', handler)
     }
   },
+  getAppInfo: () => ipcRenderer.invoke('app:info'),
+  exportChats: () => ipcRenderer.invoke('conversations:export'),
+  clearChats: () => ipcRenderer.invoke('conversations:clear'),
+  emailSupport: () => ipcRenderer.invoke('support:email'),
   mini: {
     open: () => ipcRenderer.invoke('mini:open'),
     close: () => ipcRenderer.invoke('mini:close'),
@@ -72,7 +76,16 @@ const api: ZeroApi = {
       return () => {
         ipcRenderer.removeListener('mini:cursor', handler)
       }
-    }
+    },
+    onToggle: (listener) => {
+      const handler = (_event: IpcRendererEvent, action: 'expand' | 'collapse'): void =>
+        listener(action === 'collapse' ? 'collapse' : 'expand')
+      ipcRenderer.on('mini:toggle', handler)
+      return () => {
+        ipcRenderer.removeListener('mini:toggle', handler)
+      }
+    },
+    takeExpand: () => ipcRenderer.invoke('mini:takeExpand')
   }
 }
 
